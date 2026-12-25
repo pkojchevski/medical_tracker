@@ -721,6 +721,134 @@
     };
 
     const openModal = () => {
+      const modal = document.getElementById('medicationModal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    const closeModal = () => {
+      const modal = document.getElementById('medicationModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    const resetMedForm = () => {
+      state.editingMedId = null;
+      document.getElementById('medicationForm').reset();
+      document.getElementById('medFormTitle').textContent = 'Dodaj Lek';
+      document.getElementById('medSubmitBtn').textContent = 'Zapisz';
+      document.getElementById('medPacks').value = '1';
+      document.getElementById('medTabsPerPack').value = '20';
+      document.getElementById('medLooseTabs').value = '0';
+    };
+
+    const onMedAction = (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const id = btn.dataset.id;
+      const med = state.medications.find((m) => m.id === id);
+      if (!med) return;
+
+      if (action === 'add-pack') {
+        med.packs = (Number(med.packs) || 0) + 1;
+        saveMeds();
+        renderMedications();
+        showToast('Dodano 1 opakowanie');
+      } else if (action === 'edit') {
+        state.editingMedId = id;
+        document.getElementById('medFormTitle').textContent = 'Edytuj Lek';
+        document.getElementById('medSubmitBtn').textContent = 'Zapisz zmiany';
+        document.getElementById('medName').value = med.name || '';
+        document.getElementById('medDailyDose').value = med.dailyDose ?? '';
+        document.getElementById('medDoseUnit').value = med.doseUnit || 'mg';
+        document.getElementById('medPacks').value = med.packs ?? 1;
+        document.getElementById('medTabsPerPack').value = med.tabsPerPack ?? 20;
+        document.getElementById('medLooseTabs').value = med.looseTabs ?? 0;
+        document.getElementById('medStrength').value = med.strength ?? '';
+        document.getElementById('medNote').value = med.note || '';
+        openModal();
+      } else if (action === 'delete') {
+        state.medications = state.medications.filter((m) => m.id !== id);
+        saveMeds();
+        renderMedications();
+        showToast('Usunięto lek');
+      }
+    };
+
+    // Tab switching
+    const switchTab = (tab) => {
+      const medsTab = document.getElementById('tabMedications');
+      const elecTab = document.getElementById('tabElectrolytes');
+      const btnMeds = document.getElementById('tabBtnMeds');
+      const btnElec = document.getElementById('tabBtnElec');
+
+      if (tab === 'elec') {
+        medsTab.classList.add('hidden');
+        elecTab.classList.remove('hidden');
+        btnElec.classList.add('bg-white', 'text-slate-900', 'shadow-xs');
+        btnElec.classList.remove('text-slate-600');
+        btnMeds.classList.remove('bg-white', 'text-slate-900', 'shadow-xs');
+        btnMeds.classList.add('text-slate-600');
+        renderElectrolyteCharts();
+      } else {
+        elecTab.classList.add('hidden');
+        medsTab.classList.remove('hidden');
+        btnMeds.classList.add('bg-white', 'text-slate-900', 'shadow-xs');
+        btnMeds.classList.remove('text-slate-600');
+        btnElec.classList.remove('bg-white', 'text-slate-900', 'shadow-xs');
+        btnElec.classList.add('text-slate-600');
+      }
+    };
+
+    document.getElementById('tabBtnMeds').addEventListener('click', () => switchTab('meds'));
+    document.getElementById('tabBtnElec').addEventListener('click', () => switchTab('elec'));
+
+    // Medication modal & form
+    const handleOpenAddMed = () => {
+      resetMedForm();
+      openModal();
+    };
+    document.getElementById('openMedModalBtnTop').addEventListener('click', handleOpenAddMed);
+    document.getElementById('openMedModalBtn').addEventListener('click', handleOpenAddMed);
+    document.getElementById('openMedModalBtnEmpty').addEventListener('click', handleOpenAddMed);
+    document.getElementById('closeMedModalBtn').addEventListener('click', closeModal);
+    document.getElementById('cancelMedEditBtn').addEventListener('click', closeModal);
+    document.getElementById('medicationModal').addEventListener('click', (e) => {
+      if (e.target.id === 'medicationModal') closeModal();
+    });
+
+    document.getElementById('medicationForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const payload = {
+        name: document.getElementById('medName').value.trim(),
+        dailyDose: Number(document.getElementById('medDailyDose').value) || 1,
+        doseUnit: document.getElementById('medDoseUnit').value,
+        packs: Number(document.getElementById('medPacks').value) || 0,
+        tabsPerPack: Number(document.getElementById('medTabsPerPack').value) || 1,
+        looseTabs: Number(document.getElementById('medLooseTabs').value) || 0,
+        strength: Number(document.getElementById('medStrength').value) || 1,
+        note: document.getElementById('medNote').value.trim(),
+      };
+      if (!payload.name) return;
+
+      if (state.editingMedId) {
+        const idx = state.medications.findIndex((m) => m.id === state.editingMedId);
+        if (idx !== -1) state.medications[idx] = { ...state.medications[idx], ...payload };
+        showToast('Zaktualizowano lek');
+      } else {
+        state.medications.push({ id: String(Date.now()), ...payload });
+        showToast('Dodano lek');
+      }
+      saveMeds();
+      renderMedications();
+      closeModal();
+      resetMedForm();
+    });
+
+    document.getElementById('medicationsList').addEventListener('click', onMedAction);
     document.getElementById('medOverviewBody').addEventListener('click', onMedAction);
 
     // Electrolyte form
