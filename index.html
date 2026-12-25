@@ -170,6 +170,7 @@
             <thead>
               <tr class="bg-slate-50/80 border-b border-slate-200/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 <th id="medOvThName" class="py-2.5 px-5">Lek</th>
+                <th id="medOvThDose" class="py-2.5 px-4">Dawka / dzień</th>
                 <th id="medOvThPacks" class="py-2.5 px-4">Opakowania</th>
                 <th id="medOvThSupply" class="py-2.5 px-4">Zapas</th>
                 <th id="medOvThAction" class="py-2.5 px-5 text-right">Akcja</th>
@@ -318,11 +319,11 @@
 
   <!-- Modal: Add / Edit Medication -->
   <div id="medicationModal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs">
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-xl overflow-hidden">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-2xl overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
         <div>
           <h3 id="medFormTitle" class="text-base font-semibold text-slate-900">Dodaj Lek</h3>
-          <p class="text-xs text-slate-500 mt-0.5">Podaj nazwę, dawkę dzienną oraz liczbę posiadanych opakowań i tabletek.</p>
+          <p class="text-xs text-slate-500 mt-0.5">Możesz dodać wiele opakowań i tabletek luzem w różnych dawkach (np. 20 mg i 5 mg).</p>
         </div>
         <button id="closeMedModalBtn" type="button" class="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer" aria-label="Close">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -331,7 +332,7 @@
         </button>
       </div>
 
-      <form id="medicationForm" class="p-6 space-y-4">
+      <form id="medicationForm" class="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
         <div class="relative">
           <label for="medName" class="block text-xs font-semibold text-slate-700 mb-1">Nazwa leku</label>
           <input type="text" id="medName" required autocomplete="off" placeholder="np. Hydrocortisonum, Cortineff" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
@@ -340,7 +341,7 @@
         <div class="grid grid-cols-2 gap-4">
           <div>
             <label for="medDailyDose" class="block text-xs font-semibold text-slate-700 mb-1">Dawka dzienna</label>
-            <input type="number" step="0.01" min="0.01" id="medDailyDose" required placeholder="np. 2" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+            <input type="number" step="0.01" min="0.01" id="medDailyDose" required placeholder="np. 25" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
           </div>
           <div>
             <label for="medDoseUnit" class="block text-xs font-semibold text-slate-700 mb-1">Jednostka</label>
@@ -351,24 +352,25 @@
             </select>
           </div>
         </div>
-        <div class="grid grid-cols-3 gap-3">
-          <div>
-            <label for="medPacks" class="block text-xs font-semibold text-slate-700 mb-1">Opakowania</label>
-            <input type="number" step="1" min="0" id="medPacks" value="1" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+
+        <!-- Full Packages (multiple strengths) -->
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-600">Pełne opakowania (różne moce / mg)</h4>
+            <button type="button" id="addMedPackRowBtn" class="px-2.5 py-1 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg cursor-pointer">+ Dodaj opakowanie</button>
           </div>
-          <div>
-            <label for="medTabsPerPack" class="block text-xs font-semibold text-slate-700 mb-1">Tabl. / opak.</label>
-            <input type="number" step="1" min="1" id="medTabsPerPack" value="20" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
-          </div>
-          <div>
-            <label for="medLooseTabs" class="block text-xs font-semibold text-slate-700 mb-1">Luzem (tabl.)</label>
-            <input type="number" step="0.5" min="0" id="medLooseTabs" value="0" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
-          </div>
+          <div id="medPacksContainer" class="space-y-2"></div>
         </div>
-        <div>
-          <label for="medStrength" class="block text-xs font-semibold text-slate-700 mb-1">Moc tabletki (np. mg w 1 tabl., jeśli jednostka to mg/µg)</label>
-          <input type="number" step="0.01" min="0.01" id="medStrength" placeholder="np. 20" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+
+        <!-- Loose Tablets (multiple strengths) -->
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-600">Tabletki luzem (różne moce / mg)</h4>
+            <button type="button" id="addMedLooseRowBtn" class="px-2.5 py-1 text-xs font-semibold text-teal-700 bg-teal-50 hover:bg-teal-100 rounded-lg cursor-pointer">+ Dodaj luzem</button>
+          </div>
+          <div id="medLooseContainer" class="space-y-2"></div>
         </div>
+
         <div>
           <label for="medNote" class="block text-xs font-semibold text-slate-700 mb-1">Notatka (opcjonalnie)</label>
           <input type="text" id="medNote" placeholder="np. Rano 15 mg, o 14:00 10 mg" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
@@ -437,48 +439,60 @@
       { name: 'Eplerenon', doseUnit: 'mg', tabsPerPack: 30, strength: 25, dailyDose: 25 },
       { name: 'Torasemid', doseUnit: 'mg', tabsPerPack: 30, strength: 5, dailyDose: 5 },
       { name: 'Atorvastatin', doseUnit: 'mg', tabsPerPack: 30, strength: 20, dailyDose: 20 },
-      { name: 'Rosuvastatin', doseUnit: 'mg', tabsPerPack: 30, strength: 10, dailyDose: 10 },
-      { name: 'Acard', doseUnit: 'mg', tabsPerPack: 60, strength: 75, dailyDose: 75 },
-      { name: 'Eliquis', doseUnit: 'mg', tabsPerPack: 60, strength: 5, dailyDose: 10 },
-      { name: 'Xarelto', doseUnit: 'mg', tabsPerPack: 28, strength: 20, dailyDose: 20 },
-      // Cukrzyca
-      { name: 'Metformax', doseUnit: 'mg', tabsPerPack: 30, strength: 500, dailyDose: 1000 },
-      { name: 'Glucophage', doseUnit: 'mg', tabsPerPack: 30, strength: 500, dailyDose: 1000 },
-      { name: 'Siofor', doseUnit: 'mg', tabsPerPack: 60, strength: 850, dailyDose: 850 },
-      { name: 'Jardiance', doseUnit: 'mg', tabsPerPack: 30, strength: 10, dailyDose: 10 },
-      { name: 'Forxiga', doseUnit: 'mg', tabsPerPack: 30, strength: 10, dailyDose: 10 },
-      // Żołądek / przewód pokarmowy
-      { name: 'Controloc', doseUnit: 'mg', tabsPerPack: 28, strength: 20, dailyDose: 20 },
-      { name: 'Pantoprazol', doseUnit: 'mg', tabsPerPack: 28, strength: 40, dailyDose: 40 },
-      { name: 'Omeprazol', doseUnit: 'mg', tabsPerPack: 28, strength: 20, dailyDose: 20 },
-      { name: 'Emanera', doseUnit: 'mg', tabsPerPack: 28, strength: 20, dailyDose: 20 },
-      { name: 'Polprazol', doseUnit: 'mg', tabsPerPack: 28, strength: 20, dailyDose: 20 },
-      { name: 'No-Spa', doseUnit: 'mg', tabsPerPack: 20, strength: 40, dailyDose: 40 },
-      { name: 'Duspatalin', doseUnit: 'mg', tabsPerPack: 30, strength: 200, dailyDose: 400 },
-      // Alergia / układ oddechowy / inne
-      { name: 'Clatra', doseUnit: 'mg', tabsPerPack: 30, strength: 20, dailyDose: 20 },
-      { name: 'Zyrtec', doseUnit: 'mg', tabsPerPack: 20, strength: 10, dailyDose: 10 },
-      { name: 'Allertec', doseUnit: 'mg', tabsPerPack: 20, strength: 10, dailyDose: 10 },
-      { name: 'Hitaxa', doseUnit: 'mg', tabsPerPack: 30, strength: 5, dailyDose: 5 },
-      { name: 'Montelukast', doseUnit: 'mg', tabsPerPack: 28, strength: 10, dailyDose: 10 },
-      { name: 'Ibuprofen', doseUnit: 'mg', tabsPerPack: 20, strength: 400, dailyDose: 400 },
-      { name: 'Paracetamol', doseUnit: 'mg', tabsPerPack: 20, strength: 500, dailyDose: 500 },
-      { name: 'Melatonina', doseUnit: 'mg', tabsPerPack: 30, strength: 3, dailyDose: 3 },
-      { name: 'Pregabalin', doseUnit: 'mg', tabsPerPack: 56, strength: 75, dailyDose: 150 },
-      { name: 'Sertralina', doseUnit: 'mg', tabsPerPack: 30, strength: 50, dailyDose: 50 },
-      { name: 'Escitalopram', doseUnit: 'mg', tabsPerPack: 28, strength: 10, dailyDose: 10 },
     ];
 
-    let isRegisterMode = false;
+    const state = {
+      medications: [],
+      electrolytes: [],
+      editingMedId: null,
+    };
     let currentUserEmail = localStorage.getItem(STORAGE_KEY_SESSION) || '';
+    let isRegisterMode = false;
     let naChartInstance = null;
     let kChartInstance = null;
 
-    let state = {
-      lang: 'pl',
-      editingMedId: null,
-      medications: [],
-      electrolytes: [],
+    const normalizeMed = (m) => {
+      if (Array.isArray(m.packRows) && Array.isArray(m.looseRows)) return m;
+      const strength = m.doseUnit === 'tabl.' ? 1 : (Number(m.strength) || 1);
+      return {
+        ...m,
+        packRows: [{ count: Number(m.packs) || 0, tabsPerPack: Number(m.tabsPerPack) || 20, strength }],
+        looseRows: (Number(m.looseTabs) || 0) > 0 ? [{ count: Number(m.looseTabs) || 0, strength }] : [],
+      };
+    };
+
+    const calcMedStats = (raw) => {
+      const m = normalizeMed(raw);
+      const isTabUnit = m.doseUnit === 'tabl.';
+      let totalPacks = 0;
+      let totalLoose = 0;
+      let totalTabs = 0;
+      let totalAmount = 0;
+
+      for (const p of m.packRows) {
+        const cnt = Number(p.count) || 0;
+        const tpp = Number(p.tabsPerPack) || 0;
+        const str = isTabUnit ? 1 : (Number(p.strength) || 0);
+        const tabs = cnt * tpp;
+        totalPacks += cnt;
+        totalTabs += tabs;
+        totalAmount += tabs * str;
+      }
+      for (const l of m.looseRows) {
+        const cnt = Number(l.count) || 0;
+        const str = isTabUnit ? 1 : (Number(l.strength) || 0);
+        totalLoose += cnt;
+        totalTabs += cnt;
+        totalAmount += cnt * str;
+      }
+
+      const dailyDose = Math.max(0.0001, Number(m.dailyDose) || 1);
+      const daysLeft = Math.floor(totalAmount / dailyDose);
+      const runOut = new Date();
+      runOut.setDate(runOut.getDate() + daysLeft);
+      const runOutDate = runOut.toISOString().slice(0, 10);
+      const status = daysLeft <= 7 ? 'critical' : daysLeft <= 14 ? 'low' : 'ok';
+      return { totalPacks, totalLoose, totalTabs, totalAmount, daysLeft, runOutDate, status, packRows: m.packRows, looseRows: m.looseRows };
     };
 
     const loadUserData = (email) => {
@@ -611,19 +625,6 @@
       setTimeout(() => el.classList.add('hidden'), 2400);
     };
 
-    const calcMedStats = (m) => {
-      const totalTabs = (Number(m.packs) || 0) * (Number(m.tabsPerPack) || 0) + (Number(m.looseTabs) || 0);
-      const strength = m.doseUnit === 'tabl.' ? 1 : (Number(m.strength) || 1);
-      const totalAmount = totalTabs * strength;
-      const dailyDose = Math.max(0.0001, Number(m.dailyDose) || 1);
-      const daysLeft = Math.floor(totalAmount / dailyDose);
-      const runOut = new Date();
-      runOut.setDate(runOut.getDate() + daysLeft);
-      const runOutDate = runOut.toISOString().slice(0, 10);
-      const status = daysLeft <= 7 ? 'critical' : daysLeft <= 14 ? 'low' : 'ok';
-      return { totalTabs, totalAmount, daysLeft, runOutDate, status };
-    };
-
     const badgeClass = (status) => {
       if (status === 'critical') return 'bg-rose-50 text-rose-700 border border-rose-200';
       if (status === 'low') return 'bg-amber-50 text-amber-700 border border-amber-200';
@@ -635,7 +636,7 @@
         .map((med) => ({ med, stats: calcMedStats(med) }))
         .sort((a, b) => a.stats.daysLeft - b.stats.daysLeft);
 
-      const totalPacks = state.medications.reduce((s, m) => s + (Number(m.packs) || 0), 0);
+      const totalPacks = enriched.reduce((s, x) => s + x.stats.totalPacks, 0);
       const lowCount = enriched.filter((x) => x.stats.daysLeft <= 14).length;
 
       document.getElementById('medKpiTotalCount').textContent = String(state.medications.length);
@@ -673,7 +674,21 @@
         .map(({ med, stats }) => `
           <tr class="hover:bg-slate-50/70 transition-colors">
             <td class="py-2.5 px-5 font-semibold text-slate-900 whitespace-nowrap">${escapeHtml(med.name)}</td>
-            <td class="py-2.5 px-4 text-slate-700 whitespace-nowrap">${med.packs} opak. + ${med.looseTabs} luz.</td>
+            <td class="py-2.5 px-4 whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5">
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  value="${escapeHtml(med.dailyDose)}"
+                  data-quick-dose-id="${escapeHtml(med.id)}"
+                  class="w-20 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+                  title="Zmień dawkę dzienną i naciśnij Enter"
+                />
+                <span class="text-xs text-slate-500">${escapeHtml(med.doseUnit)}</span>
+              </div>
+            </td>
+            <td class="py-2.5 px-4 text-slate-700 whitespace-nowrap">${stats.totalPacks} opak. + ${stats.totalLoose} luz.</td>
             <td class="py-2.5 px-4 whitespace-nowrap">
               <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${badgeClass(stats.status)}">
                 ${stats.daysLeft} dni · ${stats.runOutDate}
@@ -686,7 +701,16 @@
         `).join('');
 
       listEl.innerHTML = enriched
-        .map(({ med, stats }) => `
+        .map(({ med, stats }) => {
+          const packsSummary = stats.packRows
+            .filter((p) => (Number(p.count) || 0) > 0)
+            .map((p) => `${p.count} × ${p.tabsPerPack} tabl.` + (med.doseUnit !== 'tabl.' ? ` (${p.strength} ${escapeHtml(med.doseUnit)})` : ''))
+            .join(', ') || '0 opak.';
+          const looseSummary = stats.looseRows
+            .filter((l) => (Number(l.count) || 0) > 0)
+            .map((l) => `${l.count} tabl.` + (med.doseUnit !== 'tabl.' ? ` (${l.strength} ${escapeHtml(med.doseUnit)})` : ''))
+            .join(', ') || '0';
+          return `
           <article class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 flex flex-col justify-between gap-4">
             <div class="flex items-start justify-between gap-3">
               <div>
@@ -698,10 +722,10 @@
                 ${stats.daysLeft} dni
               </span>
             </div>
-            <div class="text-xs text-slate-600 flex flex-wrap gap-x-4 gap-y-1 bg-slate-50 rounded-xl px-3.5 py-2.5">
-              <span><strong>Opakowania:</strong> ${med.packs} × ${med.tabsPerPack} tabl.</span>
-              <span><strong>Luzem:</strong> ${med.looseTabs} tabl.</span>
-              <span><strong>Wystarczy do:</strong> ${stats.runOutDate}</span>
+            <div class="text-xs text-slate-600 flex flex-col gap-1 bg-slate-50 rounded-xl px-3.5 py-2.5">
+              <span><strong>Opakowania:</strong> ${packsSummary}</span>
+              <span><strong>Luzem:</strong> ${looseSummary}</span>
+              <span><strong>Łącznie:</strong> ${stats.totalAmount} ${escapeHtml(med.doseUnit)} · <strong>Wystarczy do:</strong> ${stats.runOutDate}</span>
             </div>
             <div class="flex flex-wrap items-center justify-end gap-2">
               <button type="button" data-action="add-pack" data-id="${escapeHtml(med.id)}" class="px-3 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg cursor-pointer">+1 opak.</button>
@@ -709,7 +733,8 @@
               <button type="button" data-action="delete" data-id="${escapeHtml(med.id)}" class="px-3 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg cursor-pointer">Usuń</button>
             </div>
           </article>
-        `).join('');
+        `;
+        }).join('');
     };
 
     const renderElectrolytes = () => {
@@ -857,12 +882,87 @@
     const closeModal = () => {
       const modal = document.getElementById('medicationModal');
       if (!modal) return;
+      closeMedAutocomplete();
       modal.classList.add('hidden');
       modal.classList.remove('flex');
     };
 
+    const addMedPackRow = (data = {}) => {
+      const container = document.getElementById('medPacksContainer');
+      const row = document.createElement('div');
+      row.className = 'med-pack-row grid grid-cols-12 gap-2 items-end';
+      row.innerHTML = `
+        <div class="col-span-3">
+          <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Opak.</label>
+          <input type="number" step="1" min="0" value="${data.count ?? 1}" class="pack-count w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+        </div>
+        <div class="col-span-4">
+          <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Tabl. / opak.</label>
+          <input type="number" step="1" min="1" value="${data.tabsPerPack ?? 20}" class="pack-tpp w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+        </div>
+        <div class="col-span-4">
+          <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Moc (mg / µg)</label>
+          <input type="number" step="0.01" min="0" value="${data.strength ?? 20}" class="pack-strength w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+        </div>
+        <div class="col-span-1 flex justify-end">
+          <button type="button" class="remove-row-btn p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg cursor-pointer" title="Usuń wiersz">✕</button>
+        </div>
+      `;
+      row.querySelector('.remove-row-btn').addEventListener('click', () => {
+        if (container.querySelectorAll('.med-pack-row').length > 1) row.remove();
+      });
+      container.appendChild(row);
+    };
+
+    const addMedLooseRow = (data = {}) => {
+      const container = document.getElementById('medLooseContainer');
+      const row = document.createElement('div');
+      row.className = 'med-loose-row grid grid-cols-12 gap-2 items-end';
+      row.innerHTML = `
+        <div class="col-span-5">
+          <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Ilość tabl.</label>
+          <input type="number" step="0.5" min="0" value="${data.count ?? 0}" class="loose-count w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+        </div>
+        <div class="col-span-6">
+          <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Moc (mg / µg)</label>
+          <input type="number" step="0.01" min="0" value="${data.strength ?? 20}" class="loose-strength w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+        </div>
+        <div class="col-span-1 flex justify-end">
+          <button type="button" class="remove-row-btn p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg cursor-pointer" title="Usuń wiersz">✕</button>
+        </div>
+      `;
+      row.querySelector('.remove-row-btn').addEventListener('click', () => row.remove());
+      container.appendChild(row);
+    };
+
+    const closeMedAutocomplete = () => {
+      const dd = document.getElementById('medNameDropdown');
+      if (dd) dd.classList.add('hidden');
+    };
+
+    const applyMedPreset = (preset) => {
+      document.getElementById('medName').value = preset.name;
+      document.getElementById('medDoseUnit').value = preset.doseUnit || 'mg';
+      document.getElementById('medDailyDose').value = preset.dailyDose ?? 1;
+      document.getElementById('medPacksContainer').innerHTML = '';
+      addMedPackRow({ count: 1, tabsPerPack: preset.tabsPerPack ?? 20, strength: preset.strength ?? 1 });
+      closeMedAutocomplete();
+    };
+
     const resetMedForm = () => {
       state.editingMedId = null;
+      document.getElementById('medFormTitle').textContent = 'Dodaj Lek';
+      document.getElementById('medSubmitBtn').textContent = 'Zapisz';
+      document.getElementById('medName').value = '';
+      document.getElementById('medDailyDose').value = '';
+      document.getElementById('medDoseUnit').value = 'mg';
+      document.getElementById('medNote').value = '';
+      document.getElementById('medPacksContainer').innerHTML = '';
+      document.getElementById('medLooseContainer').innerHTML = '';
+      addMedPackRow();
+      closeMedAutocomplete();
+    };
+
     const getAllMedPresets = () => {
       const seen = new Set();
       const combined = [];
@@ -917,22 +1017,26 @@
       if (!med) return;
 
       if (action === 'add-pack') {
-        med.packs = (Number(med.packs) || 0) + 1;
+        const norm = normalizeMed(med);
+        if (!norm.packRows.length) norm.packRows.push({ count: 1, tabsPerPack: 20, strength: 1 });
+        else norm.packRows[0].count = (Number(norm.packRows[0].count) || 0) + 1;
+        Object.assign(med, norm);
         saveMeds();
         renderMedications();
         showToast('Dodano 1 opakowanie');
       } else if (action === 'edit') {
+        const norm = normalizeMed(med);
         state.editingMedId = id;
         document.getElementById('medFormTitle').textContent = 'Edytuj Lek';
         document.getElementById('medSubmitBtn').textContent = 'Zapisz zmiany';
-        document.getElementById('medName').value = med.name || '';
-        document.getElementById('medDailyDose').value = med.dailyDose ?? '';
-        document.getElementById('medDoseUnit').value = med.doseUnit || 'mg';
-        document.getElementById('medPacks').value = med.packs ?? 1;
-        document.getElementById('medTabsPerPack').value = med.tabsPerPack ?? 20;
-        document.getElementById('medLooseTabs').value = med.looseTabs ?? 0;
-        document.getElementById('medStrength').value = med.strength ?? '';
-        document.getElementById('medNote').value = med.note || '';
+        document.getElementById('medName').value = norm.name || '';
+        document.getElementById('medDailyDose').value = norm.dailyDose ?? '';
+        document.getElementById('medDoseUnit').value = norm.doseUnit || 'mg';
+        document.getElementById('medNote').value = norm.note || '';
+        document.getElementById('medPacksContainer').innerHTML = '';
+        document.getElementById('medLooseContainer').innerHTML = '';
+        (norm.packRows.length ? norm.packRows : [{ count: 1, tabsPerPack: 20, strength: 20 }]).forEach((p) => addMedPackRow(p));
+        norm.looseRows.forEach((l) => addMedLooseRow(l));
         openModal();
       } else if (action === 'delete') {
         state.medications = state.medications.filter((m) => m.id !== id);
@@ -995,21 +1099,33 @@
       if (preset) applyMedPreset(preset);
     });
     document.addEventListener('click', (e) => {
-      if (!e.target.closest('#medName') && !e.target.closest('#medNameDropdown')) {
+      if (!medNameInput.contains(e.target) && !medNameDropdown.contains(e.target)) {
         closeMedAutocomplete();
       }
     });
+    document.getElementById('addMedPackRowBtn').addEventListener('click', () => addMedPackRow());
+    document.getElementById('addMedLooseRowBtn').addEventListener('click', () => addMedLooseRow());
 
     document.getElementById('medicationForm').addEventListener('submit', (e) => {
       e.preventDefault();
+      const packRows = [...document.querySelectorAll('#medPacksContainer .med-pack-row')].map((row) => ({
+        count: Number(row.querySelector('.pack-count').value) || 0,
+        tabsPerPack: Number(row.querySelector('.pack-tpp').value) || 1,
+        strength: Number(row.querySelector('.pack-strength').value) || 0,
+      }));
+      const looseRows = [...document.querySelectorAll('#medLooseContainer .med-loose-row')]
+        .map((row) => ({
+          count: Number(row.querySelector('.loose-count').value) || 0,
+          strength: Number(row.querySelector('.loose-strength').value) || 0,
+        }))
+        .filter((l) => l.count > 0);
+
       const payload = {
         name: document.getElementById('medName').value.trim(),
         dailyDose: Number(document.getElementById('medDailyDose').value) || 1,
         doseUnit: document.getElementById('medDoseUnit').value,
-        packs: Number(document.getElementById('medPacks').value) || 0,
-        tabsPerPack: Number(document.getElementById('medTabsPerPack').value) || 1,
-        looseTabs: Number(document.getElementById('medLooseTabs').value) || 0,
-        strength: Number(document.getElementById('medStrength').value) || 1,
+        packRows,
+        looseRows,
         note: document.getElementById('medNote').value.trim(),
       };
       if (!payload.name) return;
@@ -1030,6 +1146,27 @@
 
     document.getElementById('medicationsList').addEventListener('click', onMedAction);
     document.getElementById('medOverviewBody').addEventListener('click', onMedAction);
+    document.getElementById('medOverviewBody').addEventListener('change', (e) => {
+      const input = e.target.closest('input[data-quick-dose-id]');
+      if (!input) return;
+      const id = input.dataset.quickDoseId;
+      const newDose = Number(input.value);
+      if (!Number.isFinite(newDose) || newDose <= 0) {
+        renderMedications();
+        return;
+      }
+      const med = state.medications.find((m) => m.id === id);
+      if (!med) return;
+      med.dailyDose = newDose;
+      saveMeds();
+      renderMedications();
+      showToast(`Zaktualizowano dawkę: ${med.name} (${newDose} ${med.doseUnit}/dzień)`);
+    });
+    document.getElementById('medOverviewBody').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.target.matches('input[data-quick-dose-id]')) {
+        e.target.blur();
+      }
+    });
 
     // Electrolyte form
     document.getElementById('elecDate').value = new Date().toISOString().slice(0, 10);
