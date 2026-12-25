@@ -332,9 +332,10 @@
       </div>
 
       <form id="medicationForm" class="p-6 space-y-4">
-        <div>
+        <div class="relative">
           <label for="medName" class="block text-xs font-semibold text-slate-700 mb-1">Nazwa leku</label>
-          <input type="text" id="medName" required placeholder="np. Hydrocortisonum, Cortineff" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+          <input type="text" id="medName" required autocomplete="off" placeholder="np. Hydrocortisonum, Cortineff" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+          <div id="medNameDropdown" role="listbox" class="hidden absolute left-0 right-0 z-30 mt-1 max-h-56 overflow-y-auto rounded-xl bg-white border border-slate-200 shadow-lg py-1"></div>
         </div>
         <div class="grid grid-cols-2 gap-4">
           <div>
@@ -388,6 +389,22 @@
     const STORAGE_KEY_SESSION = 'medical_tracker_session_v1';
     const getMedsKey = (email) => `medical_tracker_meds_v1_${email}`;
     const getElecKey = (email) => `medical_tracker_elec_v1_${email}`;
+
+    const MED_PRESETS = [
+      { name: 'Hydrocortisonum', doseUnit: 'mg', tabsPerPack: 20, strength: 20, dailyDose: 20 },
+      { name: 'Cortineff', doseUnit: 'µg', tabsPerPack: 20, strength: 100, dailyDose: 100 },
+      { name: 'Euthyrox', doseUnit: 'µg', tabsPerPack: 50, strength: 50, dailyDose: 50 },
+      { name: 'Letrox', doseUnit: 'µg', tabsPerPack: 50, strength: 50, dailyDose: 50 },
+      { name: 'Encorton', doseUnit: 'mg', tabsPerPack: 20, strength: 5, dailyDose: 5 },
+      { name: 'Metypred', doseUnit: 'mg', tabsPerPack: 30, strength: 4, dailyDose: 4 },
+      { name: 'Plenadren', doseUnit: 'mg', tabsPerPack: 50, strength: 20, dailyDose: 20 },
+      { name: 'Fludrocortison', doseUnit: 'µg', tabsPerPack: 20, strength: 100, dailyDose: 100 },
+      { name: 'Kalipoz', doseUnit: 'tabl.', tabsPerPack: 30, strength: 1, dailyDose: 1 },
+      { name: 'Kaldyum', doseUnit: 'tabl.', tabsPerPack: 50, strength: 1, dailyDose: 1 },
+      { name: 'Magne B6', doseUnit: 'tabl.', tabsPerPack: 60, strength: 1, dailyDose: 2 },
+      { name: 'Vigantol', doseUnit: 'tabl.', tabsPerPack: 30, strength: 1, dailyDose: 1 },
+      { name: 'DHEA (Biosteron)', doseUnit: 'mg', tabsPerPack: 60, strength: 25, dailyDose: 25 },
+    ];
 
     let isRegisterMode = false;
     let currentUserEmail = localStorage.getItem(STORAGE_KEY_SESSION) || '';
@@ -789,6 +806,43 @@
       document.getElementById('medPacks').value = '1';
       document.getElementById('medTabsPerPack').value = '20';
       document.getElementById('medLooseTabs').value = '0';
+      document.getElementById('medNameDropdown')?.classList.add('hidden');
+    };
+
+    const closeMedAutocomplete = () => {
+      document.getElementById('medNameDropdown')?.classList.add('hidden');
+    };
+
+    const applyMedPreset = (preset) => {
+      document.getElementById('medName').value = preset.name;
+      document.getElementById('medDoseUnit').value = preset.doseUnit;
+      document.getElementById('medTabsPerPack').value = String(preset.tabsPerPack);
+      document.getElementById('medStrength').value = preset.doseUnit === 'tabl.' ? '' : String(preset.strength);
+      if (!document.getElementById('medDailyDose').value) {
+        document.getElementById('medDailyDose').value = String(preset.dailyDose);
+      }
+      closeMedAutocomplete();
+    };
+
+    const renderMedAutocomplete = (query) => {
+      const dd = document.getElementById('medNameDropdown');
+      if (!dd) return;
+      const q = String(query || '').trim().toLowerCase();
+      const matches = MED_PRESETS.filter((p) => !q || p.name.toLowerCase().includes(q));
+      if (!matches.length) {
+        dd.classList.add('hidden');
+        return;
+      }
+      dd.innerHTML = matches
+        .map(
+          (p) => `
+          <button type="button" data-preset-name="${escapeHtml(p.name)}" class="w-full text-left px-3.5 py-2 text-sm hover:bg-indigo-50 flex items-center justify-between gap-2 cursor-pointer">
+            <span class="font-medium text-slate-900">${escapeHtml(p.name)}</span>
+            <span class="text-xs text-slate-500">${escapeHtml(p.doseUnit)} · ${p.tabsPerPack} tabl./opak.</span>
+          </button>`
+        )
+        .join('');
+      dd.classList.remove('hidden');
     };
 
     const onMedAction = (e) => {
@@ -865,6 +919,22 @@
     document.getElementById('cancelMedEditBtn').addEventListener('click', closeModal);
     document.getElementById('medicationModal').addEventListener('click', (e) => {
       if (e.target.id === 'medicationModal') closeModal();
+    });
+
+    const medNameInput = document.getElementById('medName');
+    const medNameDropdown = document.getElementById('medNameDropdown');
+    medNameInput.addEventListener('focus', () => renderMedAutocomplete(medNameInput.value));
+    medNameInput.addEventListener('input', () => renderMedAutocomplete(medNameInput.value));
+    medNameDropdown.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-preset-name]');
+      if (!btn) return;
+      const preset = MED_PRESETS.find((p) => p.name === btn.dataset.presetName);
+      if (preset) applyMedPreset(preset);
+    });
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#medName') && !e.target.closest('#medNameDropdown')) {
+        closeMedAutocomplete();
+      }
     });
 
     document.getElementById('medicationForm').addEventListener('submit', (e) => {
