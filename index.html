@@ -391,19 +391,82 @@
     const getElecKey = (email) => `medical_tracker_elec_v1_${email}`;
 
     const MED_PRESETS = [
+      // Endokrynologia / sterydy / tarczyca
       { name: 'Hydrocortisonum', doseUnit: 'mg', tabsPerPack: 20, strength: 20, dailyDose: 20 },
+      { name: 'Hydrocortisonum Jelfa', doseUnit: 'mg', tabsPerPack: 20, strength: 20, dailyDose: 20 },
       { name: 'Cortineff', doseUnit: 'µg', tabsPerPack: 20, strength: 100, dailyDose: 100 },
-      { name: 'Euthyrox', doseUnit: 'µg', tabsPerPack: 50, strength: 50, dailyDose: 50 },
-      { name: 'Letrox', doseUnit: 'µg', tabsPerPack: 50, strength: 50, dailyDose: 50 },
+      { name: 'Fludrocortison', doseUnit: 'µg', tabsPerPack: 20, strength: 100, dailyDose: 100 },
+      { name: 'Plenadren', doseUnit: 'mg', tabsPerPack: 50, strength: 20, dailyDose: 20 },
       { name: 'Encorton', doseUnit: 'mg', tabsPerPack: 20, strength: 5, dailyDose: 5 },
       { name: 'Metypred', doseUnit: 'mg', tabsPerPack: 30, strength: 4, dailyDose: 4 },
-      { name: 'Plenadren', doseUnit: 'mg', tabsPerPack: 50, strength: 20, dailyDose: 20 },
-      { name: 'Fludrocortison', doseUnit: 'µg', tabsPerPack: 20, strength: 100, dailyDose: 100 },
+      { name: 'Dexamethason', doseUnit: 'mg', tabsPerPack: 20, strength: 0.5, dailyDose: 0.5 },
+      { name: 'Euthyrox', doseUnit: 'µg', tabsPerPack: 50, strength: 50, dailyDose: 50 },
+      { name: 'Letrox', doseUnit: 'µg', tabsPerPack: 50, strength: 50, dailyDose: 50 },
+      { name: 'Tirosint', doseUnit: 'µg', tabsPerPack: 30, strength: 50, dailyDose: 50 },
+      { name: 'Thyrozol', doseUnit: 'mg', tabsPerPack: 50, strength: 5, dailyDose: 5 },
+      { name: 'DHEA (Biosteron)', doseUnit: 'mg', tabsPerPack: 60, strength: 25, dailyDose: 25 },
+      { name: 'Minirin', doseUnit: 'µg', tabsPerPack: 30, strength: 120, dailyDose: 120 },
+      // Elektrolity / minerały / witaminy
       { name: 'Kalipoz', doseUnit: 'tabl.', tabsPerPack: 30, strength: 1, dailyDose: 1 },
       { name: 'Kaldyum', doseUnit: 'tabl.', tabsPerPack: 50, strength: 1, dailyDose: 1 },
+      { name: 'Kalium Effervescens', doseUnit: 'tabl.', tabsPerPack: 20, strength: 1, dailyDose: 1 },
       { name: 'Magne B6', doseUnit: 'tabl.', tabsPerPack: 60, strength: 1, dailyDose: 2 },
+      { name: 'Maglek B6', doseUnit: 'tabl.', tabsPerPack: 50, strength: 1, dailyDose: 2 },
+      { name: 'Aspargin', doseUnit: 'tabl.', tabsPerPack: 50, strength: 1, dailyDose: 2 },
       { name: 'Vigantol', doseUnit: 'tabl.', tabsPerPack: 30, strength: 1, dailyDose: 1 },
-      { name: 'DHEA (Biosteron)', doseUnit: 'mg', tabsPerPack: 60, strength: 25, dailyDose: 25 },
+      { name: 'Vigantoletten', doseUnit: 'µg', tabsPerPack: 90, strength: 25, dailyDose: 25 },
+      { name: 'Witamina D3 2000 IU', doseUnit: 'tabl.', tabsPerPack: 60, strength: 1, dailyDose: 1 },
+      { name: 'Witamina B12', doseUnit: 'µg', tabsPerPack: 30, strength: 100, dailyDose: 100 },
+      { name: 'Acidum Folicum', doseUnit: 'mg', tabsPerPack: 30, strength: 5, dailyDose: 5 },
+      { name: 'Calperos', doseUnit: 'mg', tabsPerPack: 100, strength: 500, dailyDose: 500 },
+      { name: 'Sorbifer Durules', doseUnit: 'tabl.', tabsPerPack: 50, strength: 1, dailyDose: 1 },
+      { name: 'Tardyferon', doseUnit: 'tabl.', tabsPerPack: 30, strength: 1, dailyDose: 1 },
+      // Kardiologia / ciśnienie / cholesterol
+      { name: 'Bisocard', doseUnit: 'mg', tabsPerPack: 30, strength: 5, dailyDose: 5 },
+      { name: 'Concor', doseUnit: 'mg', tabsPerPack: 30, strength: 5, dailyDose: 5 },
+      { name: 'Nebilet', doseUnit: 'mg', tabsPerPack: 28, strength: 5, dailyDose: 5 },
+      { name: 'Betaloc ZOK', doseUnit: 'mg', tabsPerPack: 28, strength: 50, dailyDose: 50 },
+      { name: 'Ramipril', doseUnit: 'mg', tabsPerPack: 30, strength: 5, dailyDose: 5 },
+      { name: 'Tritace', doseUnit: 'mg', tabsPerPack: 28, strength: 5, dailyDose: 5 },
+      { name: 'Amlodypina', doseUnit: 'mg', tabsPerPack: 30, strength: 5, dailyDose: 5 },
+      { name: 'Amlozek', doseUnit: 'mg', tabsPerPack: 30, strength: 5, dailyDose: 5 },
+      { name: 'Telmisartan', doseUnit: 'mg', tabsPerPack: 28, strength: 40, dailyDose: 40 },
+      { name: 'Valsartan', doseUnit: 'mg', tabsPerPack: 28, strength: 80, dailyDose: 80 },
+      { name: 'Furosemid', doseUnit: 'mg', tabsPerPack: 30, strength: 40, dailyDose: 40 },
+      { name: 'Spironol', doseUnit: 'mg', tabsPerPack: 20, strength: 25, dailyDose: 25 },
+      { name: 'Eplerenon', doseUnit: 'mg', tabsPerPack: 30, strength: 25, dailyDose: 25 },
+      { name: 'Torasemid', doseUnit: 'mg', tabsPerPack: 30, strength: 5, dailyDose: 5 },
+      { name: 'Atorvastatin', doseUnit: 'mg', tabsPerPack: 30, strength: 20, dailyDose: 20 },
+      { name: 'Rosuvastatin', doseUnit: 'mg', tabsPerPack: 30, strength: 10, dailyDose: 10 },
+      { name: 'Acard', doseUnit: 'mg', tabsPerPack: 60, strength: 75, dailyDose: 75 },
+      { name: 'Eliquis', doseUnit: 'mg', tabsPerPack: 60, strength: 5, dailyDose: 10 },
+      { name: 'Xarelto', doseUnit: 'mg', tabsPerPack: 28, strength: 20, dailyDose: 20 },
+      // Cukrzyca
+      { name: 'Metformax', doseUnit: 'mg', tabsPerPack: 30, strength: 500, dailyDose: 1000 },
+      { name: 'Glucophage', doseUnit: 'mg', tabsPerPack: 30, strength: 500, dailyDose: 1000 },
+      { name: 'Siofor', doseUnit: 'mg', tabsPerPack: 60, strength: 850, dailyDose: 850 },
+      { name: 'Jardiance', doseUnit: 'mg', tabsPerPack: 30, strength: 10, dailyDose: 10 },
+      { name: 'Forxiga', doseUnit: 'mg', tabsPerPack: 30, strength: 10, dailyDose: 10 },
+      // Żołądek / przewód pokarmowy
+      { name: 'Controloc', doseUnit: 'mg', tabsPerPack: 28, strength: 20, dailyDose: 20 },
+      { name: 'Pantoprazol', doseUnit: 'mg', tabsPerPack: 28, strength: 40, dailyDose: 40 },
+      { name: 'Omeprazol', doseUnit: 'mg', tabsPerPack: 28, strength: 20, dailyDose: 20 },
+      { name: 'Emanera', doseUnit: 'mg', tabsPerPack: 28, strength: 20, dailyDose: 20 },
+      { name: 'Polprazol', doseUnit: 'mg', tabsPerPack: 28, strength: 20, dailyDose: 20 },
+      { name: 'No-Spa', doseUnit: 'mg', tabsPerPack: 20, strength: 40, dailyDose: 40 },
+      { name: 'Duspatalin', doseUnit: 'mg', tabsPerPack: 30, strength: 200, dailyDose: 400 },
+      // Alergia / układ oddechowy / inne
+      { name: 'Clatra', doseUnit: 'mg', tabsPerPack: 30, strength: 20, dailyDose: 20 },
+      { name: 'Zyrtec', doseUnit: 'mg', tabsPerPack: 20, strength: 10, dailyDose: 10 },
+      { name: 'Allertec', doseUnit: 'mg', tabsPerPack: 20, strength: 10, dailyDose: 10 },
+      { name: 'Hitaxa', doseUnit: 'mg', tabsPerPack: 30, strength: 5, dailyDose: 5 },
+      { name: 'Montelukast', doseUnit: 'mg', tabsPerPack: 28, strength: 10, dailyDose: 10 },
+      { name: 'Ibuprofen', doseUnit: 'mg', tabsPerPack: 20, strength: 400, dailyDose: 400 },
+      { name: 'Paracetamol', doseUnit: 'mg', tabsPerPack: 20, strength: 500, dailyDose: 500 },
+      { name: 'Melatonina', doseUnit: 'mg', tabsPerPack: 30, strength: 3, dailyDose: 3 },
+      { name: 'Pregabalin', doseUnit: 'mg', tabsPerPack: 56, strength: 75, dailyDose: 150 },
+      { name: 'Sertralina', doseUnit: 'mg', tabsPerPack: 30, strength: 50, dailyDose: 50 },
+      { name: 'Escitalopram', doseUnit: 'mg', tabsPerPack: 28, strength: 10, dailyDose: 10 },
     ];
 
     let isRegisterMode = false;
@@ -800,35 +863,35 @@
 
     const resetMedForm = () => {
       state.editingMedId = null;
-      document.getElementById('medicationForm').reset();
-      document.getElementById('medFormTitle').textContent = 'Dodaj Lek';
-      document.getElementById('medSubmitBtn').textContent = 'Zapisz';
-      document.getElementById('medPacks').value = '1';
-      document.getElementById('medTabsPerPack').value = '20';
-      document.getElementById('medLooseTabs').value = '0';
-      document.getElementById('medNameDropdown')?.classList.add('hidden');
-    };
-
-    const closeMedAutocomplete = () => {
-      document.getElementById('medNameDropdown')?.classList.add('hidden');
-    };
-
-    const applyMedPreset = (preset) => {
-      document.getElementById('medName').value = preset.name;
-      document.getElementById('medDoseUnit').value = preset.doseUnit;
-      document.getElementById('medTabsPerPack').value = String(preset.tabsPerPack);
-      document.getElementById('medStrength').value = preset.doseUnit === 'tabl.' ? '' : String(preset.strength);
-      if (!document.getElementById('medDailyDose').value) {
-        document.getElementById('medDailyDose').value = String(preset.dailyDose);
+    const getAllMedPresets = () => {
+      const seen = new Set();
+      const combined = [];
+      for (const m of state.medications) {
+        const key = String(m.name || '').trim().toLowerCase();
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        combined.push({
+          name: m.name,
+          doseUnit: m.doseUnit || 'mg',
+          tabsPerPack: Number(m.tabsPerPack) || 20,
+          strength: Number(m.strength) || 1,
+          dailyDose: Number(m.dailyDose) || 1,
+        });
       }
-      closeMedAutocomplete();
+      for (const p of MED_PRESETS) {
+        const key = p.name.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        combined.push(p);
+      }
+      return combined;
     };
 
     const renderMedAutocomplete = (query) => {
       const dd = document.getElementById('medNameDropdown');
       if (!dd) return;
       const q = String(query || '').trim().toLowerCase();
-      const matches = MED_PRESETS.filter((p) => !q || p.name.toLowerCase().includes(q));
+      const matches = getAllMedPresets().filter((p) => !q || p.name.toLowerCase().includes(q));
       if (!matches.length) {
         dd.classList.add('hidden');
         return;
@@ -928,7 +991,7 @@
     medNameDropdown.addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-preset-name]');
       if (!btn) return;
-      const preset = MED_PRESETS.find((p) => p.name === btn.dataset.presetName);
+      const preset = getAllMedPresets().find((p) => p.name === btn.dataset.presetName);
       if (preset) applyMedPreset(preset);
     });
     document.addEventListener('click', (e) => {
