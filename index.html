@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Electrolyte & Medication Tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -229,6 +230,22 @@
         </div>
       </section>
 
+      <!-- Electrolyte Charts -->
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5">
+          <h3 class="text-sm font-bold text-slate-900 mb-3">Wykres — Sód (Na⁺)</h3>
+          <div class="relative h-64 w-full">
+            <canvas id="naChart"></canvas>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5">
+          <h3 class="text-sm font-bold text-slate-900 mb-3">Wykres — Potas (K⁺)</h3>
+          <div class="relative h-64 w-full">
+            <canvas id="kChart"></canvas>
+          </div>
+        </div>
+      </section>
+
       <section class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
         <h3 id="elecFormTitle" class="text-sm font-bold text-slate-900">Dodaj wynik badania</h3>
         <form id="electrolyteForm" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
@@ -248,6 +265,28 @@
             Zapisz
           </button>
         </form>
+      </section>
+
+      <!-- Charts Section -->
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-900">Wykres: Sód (Na⁺)</h3>
+            <span class="text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">Norma: 136–145</span>
+          </div>
+          <div class="relative h-56 w-full">
+            <canvas id="chartNa"></canvas>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-900">Wykres: Potas (K⁺)</h3>
+            <span class="text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">Norma: 3.5–5.1</span>
+          </div>
+          <div class="relative h-56 w-full">
+            <canvas id="chartK"></canvas>
+          </div>
+        </div>
       </section>
 
       <section class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
@@ -352,6 +391,8 @@
 
     let isRegisterMode = false;
     let currentUserEmail = localStorage.getItem(STORAGE_KEY_SESSION) || '';
+    let naChartInstance = null;
+    let kChartInstance = null;
 
     let state = {
       lang: 'pl',
@@ -609,114 +650,77 @@
             </td>
           </tr>
         `).join('') || `<tr><td colspan="4" class="py-8 text-center text-xs text-slate-400">Brak zapisanych wyników.</td></tr>`;
+
+      renderElectrolyteCharts();
+    };
+
+    const renderElectrolyteCharts = () => {
+      if (typeof Chart === 'undefined') return;
+      const asc = [...state.electrolytes].sort((a, b) => a.date.localeCompare(b.date));
+
+      const naPoints = asc.filter((e) => e.na !== '' && e.na != null);
+      const kPoints = asc.filter((e) => e.k !== '' && e.k != null);
+
+      const naCtx = document.getElementById('naChart')?.getContext('2d');
+      if (naCtx) {
+        if (naChartInstance) naChartInstance.destroy();
+        naChartInstance = new Chart(naCtx, {
+          type: 'line',
+          data: {
+            labels: naPoints.map((e) => e.date),
+            datasets: [
+              {
+                label: 'Sód (Na⁺) mmol/L',
+                data: naPoints.map((e) => Number(e.na)),
+                borderColor: '#4f46e5',
+                backgroundColor: 'rgba(79, 70, 229, 0.1)',
+                tension: 0.25,
+                fill: true,
+                pointRadius: 4,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: { suggestedMin: 130, suggestedMax: 150 },
+            },
+          },
+        });
+      }
+
+      const kCtx = document.getElementById('kChart')?.getContext('2d');
+      if (kCtx) {
+        if (kChartInstance) kChartInstance.destroy();
+        kChartInstance = new Chart(kCtx, {
+          type: 'line',
+          data: {
+            labels: kPoints.map((e) => e.date),
+            datasets: [
+              {
+                label: 'Potas (K⁺) mmol/L',
+                data: kPoints.map((e) => Number(e.k)),
+                borderColor: '#0d9488',
+                backgroundColor: 'rgba(13, 148, 136, 0.1)',
+                tension: 0.25,
+                fill: true,
+                pointRadius: 4,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: { suggestedMin: 3.0, suggestedMax: 5.5 },
+            },
+          },
+        });
+      }
     };
 
     const openModal = () => {
-      const m = document.getElementById('medicationModal');
-      m.classList.remove('hidden');
-      m.classList.add('flex');
-    };
-    const closeModal = () => {
-      const m = document.getElementById('medicationModal');
-      m.classList.add('hidden');
-      m.classList.remove('flex');
-      state.editingMedId = null;
-      document.getElementById('medicationForm').reset();
-      document.getElementById('medFormTitle').textContent = 'Dodaj Lek';
-    };
-
-    // Tab switching
-    const btnMeds = document.getElementById('tabBtnMeds');
-    const btnElec = document.getElementById('tabBtnElec');
-    const tabMeds = document.getElementById('tabMedications');
-    const tabElec = document.getElementById('tabElectrolytes');
-
-    btnMeds.addEventListener('click', () => {
-      tabMeds.classList.remove('hidden');
-      tabElec.classList.add('hidden');
-      btnMeds.className = 'px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-xs transition cursor-pointer';
-      btnElec.className = 'px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer';
-    });
-    btnElec.addEventListener('click', () => {
-      tabElec.classList.remove('hidden');
-      tabMeds.classList.add('hidden');
-      btnElec.className = 'px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-xs transition cursor-pointer';
-      btnMeds.className = 'px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer';
-    });
-
-    // Modal triggers
-    ['openMedModalBtnTop', 'openMedModalBtn', 'openMedModalBtnEmpty'].forEach((id) =>
-      document.getElementById(id).addEventListener('click', () => {
-        state.editingMedId = null;
-        document.getElementById('medFormTitle').textContent = 'Dodaj Lek';
-        openModal();
-      })
-    );
-    document.getElementById('closeMedModalBtn').addEventListener('click', closeModal);
-    document.getElementById('cancelMedEditBtn').addEventListener('click', closeModal);
-
-    // Medication submit
-    document.getElementById('medicationForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const item = {
-        id: state.editingMedId || String(Date.now()),
-        name: document.getElementById('medName').value.trim(),
-        dailyDose: parseFloat(document.getElementById('medDailyDose').value) || 1,
-        doseUnit: document.getElementById('medDoseUnit').value,
-        packs: parseFloat(document.getElementById('medPacks').value) || 0,
-        tabsPerPack: parseFloat(document.getElementById('medTabsPerPack').value) || 1,
-        looseTabs: parseFloat(document.getElementById('medLooseTabs').value) || 0,
-        strength: parseFloat(document.getElementById('medStrength').value) || 1,
-        note: document.getElementById('medNote').value.trim(),
-      };
-      if (!item.name) return;
-
-      if (state.editingMedId) {
-        state.medications = state.medications.map((m) => (m.id === state.editingMedId ? item : m));
-        showToast('Zaktualizowano lek');
-      } else {
-        state.medications.push(item);
-        showToast('Dodano lek');
-      }
-      saveMeds();
-      renderMedications();
-      closeModal();
-    });
-
-    // Medication actions
-    const onMedAction = (e) => {
-      const btn = e.target.closest('button[data-action]');
-      if (!btn) return;
-      const { action, id } = btn.dataset;
-      if (action === 'delete') {
-        state.medications = state.medications.filter((m) => m.id !== id);
-        saveMeds();
-        renderMedications();
-        showToast('Usunięto lek');
-      } else if (action === 'add-pack') {
-        state.medications = state.medications.map((m) =>
-          m.id === id ? { ...m, packs: (Number(m.packs) || 0) + 1 } : m
-        );
-        saveMeds();
-        renderMedications();
-        showToast('Dodano +1 opakowanie');
-      } else if (action === 'edit') {
-        const med = state.medications.find((m) => m.id === id);
-        if (!med) return;
-        state.editingMedId = id;
-        document.getElementById('medFormTitle').textContent = 'Edytuj Lek';
-        document.getElementById('medName').value = med.name;
-        document.getElementById('medDailyDose').value = med.dailyDose;
-        document.getElementById('medDoseUnit').value = med.doseUnit;
-        document.getElementById('medPacks').value = med.packs;
-        document.getElementById('medTabsPerPack').value = med.tabsPerPack;
-        document.getElementById('medLooseTabs').value = med.looseTabs;
-        document.getElementById('medStrength').value = med.strength;
-        document.getElementById('medNote').value = med.note || '';
-        openModal();
-      }
-    };
-    document.getElementById('medicationsList').addEventListener('click', onMedAction);
     document.getElementById('medOverviewBody').addEventListener('click', onMedAction);
 
     // Electrolyte form
