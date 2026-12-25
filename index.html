@@ -661,13 +661,16 @@
       const naPoints = asc.filter((e) => e.na !== '' && e.na != null);
       const kPoints = asc.filter((e) => e.k !== '' && e.k != null);
 
+      const naLabels = naPoints.map((e) => e.date);
+      const kLabels = kPoints.map((e) => e.date);
+
       const naCtx = document.getElementById('naChart')?.getContext('2d');
       if (naCtx) {
         if (naChartInstance) naChartInstance.destroy();
         naChartInstance = new Chart(naCtx, {
           type: 'line',
           data: {
-            labels: naPoints.map((e) => e.date),
+            labels: naLabels,
             datasets: [
               {
                 label: 'Sód (Na⁺) mmol/L',
@@ -678,13 +681,35 @@
                 fill: true,
                 pointRadius: 4,
               },
+              {
+                label: 'Dolna norma (136)',
+                data: naLabels.map(() => 136),
+                borderColor: '#f59e0b',
+                borderDash: [6, 4],
+                borderWidth: 1.5,
+                pointRadius: 0,
+                fill: false,
+              },
+              {
+                label: 'Górna norma (145)',
+                data: naLabels.map(() => 145),
+                borderColor: '#ef4444',
+                borderDash: [6, 4],
+                borderWidth: 1.5,
+                pointRadius: 0,
+                fill: false,
+              },
             ],
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
             scales: {
-              y: { suggestedMin: 130, suggestedMax: 150 },
+              y: {
+                suggestedMin: 132,
+                suggestedMax: 148,
+                ticks: { stepSize: 1 },
+              },
             },
           },
         });
@@ -696,7 +721,7 @@
         kChartInstance = new Chart(kCtx, {
           type: 'line',
           data: {
-            labels: kPoints.map((e) => e.date),
+            labels: kLabels,
             datasets: [
               {
                 label: 'Potas (K⁺) mmol/L',
@@ -707,13 +732,35 @@
                 fill: true,
                 pointRadius: 4,
               },
+              {
+                label: 'Dolna norma (3.5)',
+                data: kLabels.map(() => 3.5),
+                borderColor: '#f59e0b',
+                borderDash: [6, 4],
+                borderWidth: 1.5,
+                pointRadius: 0,
+                fill: false,
+              },
+              {
+                label: 'Górna norma (5.1)',
+                data: kLabels.map(() => 5.1),
+                borderColor: '#ef4444',
+                borderDash: [6, 4],
+                borderWidth: 1.5,
+                pointRadius: 0,
+                fill: false,
+              },
             ],
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
             scales: {
-              y: { suggestedMin: 3.0, suggestedMax: 5.5 },
+              y: {
+                suggestedMin: 3.0,
+                suggestedMax: 5.5,
+                ticks: { stepSize: 0.2 },
+              },
             },
           },
         });
