@@ -1,0 +1,590 @@
+<!-- ... existing code ... -->
+        <!-- Medications KPI Summary Cards -->
+        <section aria-label="Medication Summary" class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+          <!-- KPI 1: Tracked Medications -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 flex flex-col justify-between">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h2 id="medKpiTotalTitle" class="text-sm font-semibold text-slate-900">Zapisane Leki</h2>
+                <p id="medKpiTotalSubtitle" class="text-xs text-slate-500 mt-0.5">Aktywne pozycje w apteczce</p>
+              </div>
+              <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                </svg>
+              </span>
+            </div>
+            <div class="mt-4 flex items-baseline justify-between gap-2">
+              <span id="medKpiTotalCount" class="text-3xl font-bold tracking-tight text-slate-900">0</span>
+              <span id="medKpiTotalPacks" class="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">0 opak.</span>
+            </div>
+          </div>
+
+          <!-- KPI 2: Lowest Supply -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 flex flex-col justify-between">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <h2 id="medKpiLowestTitle" class="text-sm font-semibold text-slate-900">Najkrótszy Zapas</h2>
+                <p id="medKpiLowestName" class="text-xs text-slate-500 mt-0.5 truncate">—</p>
+              </div>
+              <span id="medKpiLowestBadge" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200 shrink-0">—</span>
+            </div>
+            <div class="mt-4 flex items-baseline gap-2 flex-wrap">
+              <span id="medKpiLowestDays" class="text-3xl font-bold tracking-tight text-slate-900">—</span>
+              <span id="medKpiLowestDate" class="text-xs font-medium text-slate-400"></span>
+            </div>
+          </div>
+
+          <!-- KPI 3: Low Stock Alerts (<= 14 days) -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 flex flex-col justify-between">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h2 id="medKpiLowTitle" class="text-sm font-semibold text-slate-900">Do Uzupełnienia</h2>
+                <p id="medKpiLowSubtitle" class="text-xs text-slate-500 mt-0.5">Zapas na 14 dni lub mniej</p>
+              </div>
+              <span id="medKpiLowIcon" class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </span>
+            </div>
+            <div class="mt-4">
+              <span id="medKpiLowCount" class="text-3xl font-bold tracking-tight text-slate-900">0</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Compact Visual Overview Table (Medication | Packages | Supply) -->
+        <section id="medOverviewSection" aria-label="Medications Overview" class="hidden bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 id="medOverviewTitle" class="text-sm font-bold text-slate-900">Szybki Przegląd Zapasów</h3>
+              <p id="medOverviewSubtitle" class="text-xs text-slate-500">Lek, liczba opakowań i dni zapasu na pierwszy rzut oka</p>
+            </div>
+            <button
+              type="button"
+              id="openMedModalBtnTop"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-xs transition cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              <span id="openMedModalBtnTopLabel">Dodaj lek</span>
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="bg-slate-50/80 border-b border-slate-200/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  <th id="medOvThName" class="py-2.5 px-5">Lek</th>
+                  <th id="medOvThPacks" class="py-2.5 px-4">Opakowania</th>
+                  <th id="medOvThSupply" class="py-2.5 px-4">Zapas</th>
+                  <th id="medOvThAction" class="py-2.5 px-5 text-right">Akcja</th>
+                </tr>
+              </thead>
+              <tbody id="medOverviewBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Medications Inventory List Header & Add Trigger -->
+        <section aria-label="Medications List" class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 id="medListTitle" class="text-base font-semibold text-slate-900">Twoje Leki i Zapasy</h3>
+              <p id="medListSubtitle" class="text-xs text-slate-500 mt-0.5">Posortowane od najkrótszego czasu zapasu</p>
+            </div>
+            <button
+              type="button"
+              id="openMedModalBtn"
+              class="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 rounded-xl shadow-xs transition cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              <span id="openMedModalBtnLabel">Dodaj lek</span>
+            </button>
+          </div>
+
+          <div id="medicationsList" class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5"></div>
+
+          <div id="medEmptyState" class="hidden bg-white rounded-2xl border border-slate-200/80 shadow-xs py-12 px-6 text-center space-y-4">
+            <p id="medEmptyStateText" class="text-sm text-slate-500">Nie dodano jeszcze żadnych leków. Kliknij przycisk poniżej, aby dodać lek i obliczyć zapas.</p>
+            <button
+              type="button"
+              id="openMedModalBtnEmpty"
+              class="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-xs transition cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              <span id="openMedModalBtnEmptyLabel">Dodaj pierwszy lek</span>
+            </button>
+          </div>
+        </section>
+
+      </div> <!-- End #tabMedications -->
+
+    </main>
+
+    <!-- Footer Disclaimer -->
+<!-- ... existing code ... -->
+  <!-- =====================================================================
+       MODAL: ADD / EDIT MEDICATION (Popup)
+       ===================================================================== -->
+  <div id="medicationModal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-slate-900/45 backdrop-blur-xs">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-3xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+        <div>
+          <h3 id="medFormTitle" class="text-base font-semibold text-slate-900">Dodaj Lek</h3>
+          <p id="medFormSubtitle" class="text-xs text-slate-500 mt-0.5">
+            Wpisz nazwę (z podpowiedziami), dawkę dzienną oraz opakowania i tabletki luzem — również w różnych dawkach (mg).
+          </p>
+        </div>
+        <button
+          id="closeMedModalBtn"
+          type="button"
+          class="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer"
+          aria-label="Close medication modal"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="medicationForm" class="p-6 space-y-5 max-h-[82vh] overflow-y-auto" novalidate>
+        <datalist id="medStrengthSuggestions"></datalist>
+
+        <!-- Row 1: Medication Name (with Autocomplete) + Daily Dose & Unit -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+          <!-- Medication Name + Autocomplete Dropdown -->
+          <div class="sm:col-span-7 relative">
+            <label for="medName" id="medLabelName" class="block text-xs font-semibold text-slate-700 mb-1.5">Nazwa leku</label>
+            <div class="relative">
+              <input
+                type="text"
+                id="medName"
+                required
+                autocomplete="off"
+                maxlength="80"
+                placeholder="np. Hydrocortisonum, Cortineff..."
+                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 pr-9 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition"
+              />
+              <svg class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z" />
+              </svg>
+            </div>
+            <div
+              id="medNameDropdown"
+              role="listbox"
+              class="hidden absolute left-0 right-0 z-30 mt-1 max-h-60 overflow-y-auto rounded-xl bg-white border border-slate-200 shadow-lg py-1"
+            ></div>
+          </div>
+
+          <!-- Daily Dose -->
+          <div class="sm:col-span-3">
+            <label for="medDailyDose" id="medLabelDailyDose" class="block text-xs font-semibold text-indigo-700 mb-1.5">Dawka / dzień</label>
+            <input
+              type="text"
+              inputmode="decimal"
+              id="medDailyDose"
+              required
+              placeholder="np. 25"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition"
+            />
+          </div>
+
+          <!-- Dose Unit -->
+          <div class="sm:col-span-2">
+            <label for="medDoseUnit" id="medLabelDoseUnit" class="block text-xs font-semibold text-slate-700 mb-1.5">Jednostka</label>
+            <select
+              id="medDoseUnit"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition cursor-pointer"
+            >
+              <option value="mg">mg</option>
+              <option value="µg">µg</option>
+              <option value="tabl">tabl.</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Preset Strength Quick-Add Chips -->
+        <div id="medPresetChipsWrap" class="hidden flex flex-wrap items-center gap-1.5 -mt-2">
+          <span id="medPresetChipsLabel" class="text-[11px] font-medium text-slate-500 mr-1">Szybko dodaj dawkę:</span>
+          <div id="medPresetChips" class="flex flex-wrap items-center gap-1.5"></div>
+        </div>
+
+        <!-- Row 2: Full Packages (supports multiple mg) + Loose Tablets (how many & mg) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <!-- Full Packages Section -->
+          <div class="lg:col-span-7 p-4 rounded-2xl bg-slate-50/90 border border-slate-200/80 space-y-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <h4 id="medPacksSectionTitle" class="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                Pełne opakowania
+              </h4>
+              <button
+                type="button"
+                id="addMedPackRowBtn"
+                class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition cursor-pointer"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+                <span id="addMedPackRowLabel">Dodaj opakowanie</span>
+              </button>
+            </div>
+            <div id="medPacksContainer" class="space-y-2.5"></div>
+          </div>
+
+          <!-- Loose Tablets Section -->
+          <div class="lg:col-span-5 p-4 rounded-2xl bg-slate-50/90 border border-slate-200/80 space-y-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <h4 id="medLooseSectionTitle" class="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                Luzem (otwarte)
+              </h4>
+              <button
+                type="button"
+                id="addMedLooseRowBtn"
+                class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-teal-700 bg-teal-50 hover:bg-teal-100 rounded-lg transition cursor-pointer"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+                <span id="addMedLooseRowLabel">Dodaj luzem</span>
+              </button>
+            </div>
+            <div id="medLooseContainer" class="space-y-2.5"></div>
+          </div>
+        </div>
+
+        <!-- Row 3: Note & Live Preview -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+          <div class="lg:col-span-7">
+            <label for="medNote" id="medLabelNote" class="block text-xs font-semibold text-slate-700 mb-1.5">Rozkład w ciągu dnia / notatka (opcjonalnie)</label>
+            <input
+              type="text"
+              id="medNote"
+              maxlength="140"
+              placeholder="np. Rano 15 mg, o 14:00 10 mg"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition"
+            />
+          </div>
+          <div class="lg:col-span-5">
+            <div id="medLivePreview" class="hidden px-3.5 py-2.5 rounded-xl bg-indigo-50/70 border border-indigo-100 text-xs font-medium text-indigo-800"></div>
+          </div>
+        </div>
+
+        <!-- Modal Footer Actions -->
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
+          <button
+            type="button"
+            id="cancelMedEditBtn"
+            class="px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer"
+          >
+            Anuluj
+          </button>
+          <button
+            type="submit"
+            id="medSubmitBtn"
+            class="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 rounded-xl shadow-xs transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span id="medSubmitBtnText">Dodaj</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL: REFERENCE RANGE SETTINGS & DATA PORTABILITY
+       ===================================================================== -->
+<!-- ... existing code ... -->
+        medKpiLowestTitle: 'Najkrótszy Zapas',
+        medKpiLowTitle: 'Do Uzupełnienia',
+        medKpiLowSubtitle: 'Zapas na 14 dni lub mniej',
+        medOpenBtn: 'Dodaj lek',
+        medOpenFirstBtn: 'Dodaj pierwszy lek',
+        medOverviewTitle: 'Szybki Przegląd Zapasów',
+        medOverviewSubtitle: 'Lek, liczba opakowań i dni zapasu na pierwszy rzut oka',
+        medOvThName: 'Lek',
+        medOvThPacks: 'Opakowania',
+        medOvThSupply: 'Zapas',
+        medOvThAction: 'Akcja',
+        medFormTitleAdd: 'Dodaj Lek',
+<!-- ... existing code ... -->
+        medKpiLowestTitle: 'Lowest Supply',
+        medKpiLowTitle: 'Refill Soon',
+        medKpiLowSubtitle: '14 days of supply or less',
+        medOpenBtn: 'Add medication',
+        medOpenFirstBtn: 'Add first medication',
+        medOverviewTitle: 'Quick Supply Overview',
+        medOverviewSubtitle: 'Medication, package count, and days remaining at a glance',
+        medOvThName: 'Medication',
+        medOvThPacks: 'Packages',
+        medOvThSupply: 'Supply',
+        medOvThAction: 'Action',
+        medFormTitleAdd: 'Add Medication',
+<!-- ... existing code ... -->
+      // KPIs
+      const totalPacksAll = state.medications.reduce((sum, m) => sum + calcMedicationStats(m).totalPackCount, 0);
+      document.getElementById('medKpiTotalCount').textContent = String(count);
+      document.getElementById('medKpiTotalPacks').textContent = `${formatNumber(totalPacksAll, 2)} ${t('medPackUnit')}`;
+      const lowCountEl = document.getElementById('medKpiLowCount');
+      const lowIconEl = document.getElementById('medKpiLowIcon');
+      lowCountEl.textContent = String(lowCount);
+// ... existing code ...
+      emptyEl.classList.add('hidden');
+      const soonest = enriched[0];
+      const soonestStyle = getMedStatusStyle(soonest.stats.status);
+      lowestNameEl.textContent = soonest.med.name;
+      lowestDaysEl.textContent = formatDaysLabel(soonest.stats.daysLeft);
+      lowestDaysEl.className = `text-3xl font-bold tracking-tight ${soonestStyle.text}`;
+      lowestDateEl.textContent = `(${t('medUntilPrefix')} ${soonest.stats.runOutDate})`;
+      lowestBadgeEl.textContent = soonestStyle.label;
+      lowestBadgeEl.className = `inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold shrink-0 ${soonestStyle.badge}`;
+
+      // Compact Quick Overview Table (Medication | Packages | Supply)
+      const overviewSection = document.getElementById('medOverviewSection');
+      const overviewBody = document.getElementById('medOverviewBody');
+      if (overviewSection && overviewBody) {
+        overviewSection.classList.remove('hidden');
+        overviewBody.innerHTML = enriched
+          .map(({ med, stats }) => {
+            const st = getMedStatusStyle(stats.status);
+            const packsLabel =
+              stats.totalLooseTablets > 0
+                ? `${formatNumber(stats.totalPackCount, 2)} ${t('medPackUnit')} + ${formatNumber(stats.totalLooseTablets, 2)} ${t('medLooseSuffix')}`
+                : `${formatNumber(stats.totalPackCount, 2)} ${t('medPackUnit')}`;
+            return `
+              <tr class="hover:bg-slate-50/70 transition-colors">
+                <td class="py-2.5 px-5 font-semibold text-slate-900 whitespace-nowrap">
+                  <div class="truncate max-w-[220px]" title="${escapeHtml(med.name)}">${escapeHtml(med.name)}</div>
+                </td>
+                <td class="py-2.5 px-4 text-slate-700 whitespace-nowrap">${escapeHtml(packsLabel)}</td>
+                <td class="py-2.5 px-4 whitespace-nowrap">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${st.badge}">
+                    ${escapeHtml(formatDaysLabel(stats.daysLeft))} · ${escapeHtml(stats.runOutDate)}
+                  </span>
+                </td>
+                <td class="py-2.5 px-5 text-right whitespace-nowrap">
+                  <button
+                    type="button"
+                    data-med-action="edit"
+                    data-id="${escapeHtml(med.id)}"
+                    class="px-2.5 py-1 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition cursor-pointer"
+                  >
+                    ${escapeHtml(t('editBtn'))}
+                  </button>
+                </td>
+              </tr>
+            `;
+          })
+          .join('');
+      }
+
+      // Cards
+// ... existing code ...
+      document.getElementById('medKpiLowTitle').textContent = t('medKpiLowTitle');
+      document.getElementById('medKpiLowSubtitle').textContent = t('medKpiLowSubtitle');
+      document.getElementById('openMedModalBtnTopLabel').textContent = t('medOpenBtn');
+      document.getElementById('openMedModalBtnLabel').textContent = t('medOpenBtn');
+      document.getElementById('openMedModalBtnEmptyLabel').textContent = t('medOpenFirstBtn');
+      document.getElementById('medOverviewTitle').textContent = t('medOverviewTitle');
+      document.getElementById('medOverviewSubtitle').textContent = t('medOverviewSubtitle');
+      document.getElementById('medOvThName').textContent = t('medOvThName');
+      document.getElementById('medOvThPacks').textContent = t('medOvThPacks');
+      document.getElementById('medOvThSupply').textContent = t('medOvThSupply');
+      document.getElementById('medOvThAction').textContent = t('medOvThAction');
+      document.getElementById('medFormTitle').textContent = state.editingMedId ? t('medFormTitleEdit') : t('medFormTitleAdd');
+      document.getElementById('medFormSubtitle').textContent = t('medFormSubtitle');
+      document.getElementById('medLabelName').textContent = t('medLabelName');
+      document.getElementById('medName').placeholder = t('medNamePlaceholder');
+      document.getElementById('medLabelDailyDose').textContent = t('medLabelDailyDose');
+      document.getElementById('medLabelDoseUnit').textContent = t('medLabelDoseUnit');
+      document.querySelector('#medDoseUnit option[value="tabl"]').textContent = t('medTabUnit');
+      document.getElementById('medPacksSectionTitle').textContent = t('medPacksSectionTitle');
+      document.getElementById('medLooseSectionTitle').textContent = t('medLooseSectionTitle');
+      document.getElementById('addMedPackRowLabel').textContent = t('medAddPackRow');
+      document.getElementById('addMedLooseRowLabel').textContent = t('medAddLooseRow');
+      document.getElementById('medPresetChipsLabel').textContent = t('medPresetChipsLabel');
+      document.getElementById('medLabelNote').textContent = t('medLabelNote');
+      document.getElementById('medNote').placeholder = t('medNotePlaceholder');
+      document.getElementById('cancelMedEditBtn').textContent = t('cancel');
+      document.getElementById('medSubmitBtnText').textContent = state.editingMedId ? t('medSubmitSave') : t('medSubmitAdd');
+      document.getElementById('medListTitle').textContent = t('medListTitle');
+      document.getElementById('medListSubtitle').textContent = t('medListSubtitle');
+      document.getElementById('medEmptyStateText').textContent = t('medEmptyState');
+      syncMedFormUnitLabels();
+      updateMedLivePreview();
+    }
+// ... existing code ...
+    function openMedModal() {
+      const modal = document.getElementById('medicationModal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      applyTranslations();
+      updateMedRowSubtotals();
+      updateMedLivePreview();
+      requestAnimationFrame(() => {
+        document.getElementById('medName')?.focus();
+      });
+    }
+
+    function closeMedModal() {
+      const modal = document.getElementById('medicationModal');
+      if (!modal) return;
+      closeMedAutocomplete();
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function resetMedForm() {
+      state.editingMedId = null;
+      state.activeMedPreset = null;
+      document.getElementById('medName').value = '';
+      document.getElementById('medDailyDose').value = '';
+      document.getElementById('medDoseUnit').value = 'mg';
+      document.getElementById('medNote').value = '';
+      closeMedAutocomplete();
+      initMedFormRows();
+      applyTranslations();
+      renderMedications();
+    }
+
+    function startEditMed(id) {
+      const med = state.medications.find((m) => m.id === id);
+      if (!med) return;
+      state.editingMedId = id;
+      state.activeMedPreset = MED_PRESETS.find((p) => normalizeSearchText(p.name) === normalizeSearchText(med.name)) || null;
+      document.getElementById('medName').value = med.name;
+      document.getElementById('medDailyDose').value = formatNumber(med.dailyDose, 3);
+      document.getElementById('medDoseUnit').value = med.doseUnit || 'tabl';
+      document.getElementById('medNote').value = med.note || '';
+      closeMedAutocomplete();
+
+      const packsContainer = document.getElementById('medPacksContainer');
+      const looseContainer = document.getElementById('medLooseContainer');
+      packsContainer.innerHTML = '';
+      looseContainer.innerHTML = '';
+
+      if (med.packs.length) {
+        med.packs.forEach((p) =>
+          addMedPackRow({
+            packsCount: formatNumber(p.packsCount, 3),
+            tabletsPerPack: formatNumber(p.tabletsPerPack, 3),
+            strength: med.doseUnit !== 'tabl' ? formatNumber(p.strength, 3) : '',
+          })
+        );
+      } else {
+        addMedPackRow();
+      }
+
+      if (med.loose.length) {
+        med.loose.forEach((l) =>
+          addMedLooseRow({
+            count: formatNumber(l.count, 3),
+            strength: med.doseUnit !== 'tabl' ? formatNumber(l.strength, 3) : '',
+          })
+        );
+      } else {
+        addMedLooseRow();
+      }
+
+      renderMedications();
+      openMedModal();
+    }
+// ... existing code ...
+        if (state.editingMedId) {
+          await updateDoc(getMedicationDoc(state.user.uid, state.editingMedId), payload);
+          resetMedForm();
+          closeMedModal();
+          showToast(t('medToastUpdated'), 'success');
+        } else {
+          await addDoc(getMedicationsCollection(state.user.uid), { ...payload, createdAt: Date.now() });
+          resetMedForm();
+          closeMedModal();
+          showToast(t('medToastAdded'), 'success');
+        }
+        setSyncStatus('synced');
+// ... existing code ...
+      // Medication modal triggers & form controls
+      const openAddMedPopup = () => {
+        resetMedForm();
+        openMedModal();
+      };
+      document.getElementById('openMedModalBtnTop').addEventListener('click', openAddMedPopup);
+      document.getElementById('openMedModalBtn').addEventListener('click', openAddMedPopup);
+      document.getElementById('openMedModalBtnEmpty').addEventListener('click', openAddMedPopup);
+      document.getElementById('closeMedModalBtn').addEventListener('click', () => {
+        resetMedForm();
+        closeMedModal();
+      });
+      document.getElementById('medicationModal').addEventListener('click', (e) => {
+        if (e.target.id === 'medicationModal') {
+          resetMedForm();
+          closeMedModal();
+        }
+      });
+      document.getElementById('medicationForm').addEventListener('submit', handleMedFormSubmit);
+      document.getElementById('cancelMedEditBtn').addEventListener('click', () => {
+        resetMedForm();
+        closeMedModal();
+      });
+// ... existing code ...
+      // Medication card & quick overview actions delegation
+      const handleMedActionClick = (e) => {
+        const btn = e.target.closest('button[data-med-action]');
+        if (!btn || !state.user || !db) return;
+        const action = btn.dataset.medAction;
+        const id = btn.dataset.id;
+
+        if (action === 'take-dose') {
+          deductDailyDose(id);
+        } else if (action === 'add-pack') {
+          addMedicationPack(id, Number(btn.dataset.packIndex || 0));
+        } else if (action === 'edit') {
+          startEditMed(id);
+        } else if (action === 'delete') {
+          const med = state.medications.find((m) => m.id === id);
+          if (!med) return;
+          openConfirmModal({
+            title: t('medConfirmDeleteTitle'),
+            message: t('medConfirmDeleteMsg', { name: med.name }),
+            confirmLabel: t('deleteConfirmBtn'),
+            onConfirm: async () => {
+              setSyncStatus('syncing');
+              try {
+                await deleteDoc(getMedicationDoc(state.user.uid, id));
+                if (state.editingMedId === id) {
+                  resetMedForm();
+                  closeMedModal();
+                }
+                setSyncStatus('synced');
+                showToast(t('medToastDeleted'), 'info');
+              } catch (err) {
+                console.error('Delete medication error:', err);
+                setSyncStatus('error');
+                showToast(t('syncError'), 'error');
+              }
+            },
+          });
+        }
+      };
+      document.getElementById('medicationsList').addEventListener('click', handleMedActionClick);
+      document.getElementById('medOverviewBody').addEventListener('click', handleMedActionClick);
+// ... existing code ...
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeConfirmModal();
+          closeSettingsModal();
+          resetMedForm();
+          closeMedModal();
+        }
+      });
+    }
+// ... existing code ...
