@@ -29,7 +29,7 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 flex-wrap">
         <div class="inline-flex rounded-xl bg-slate-100 p-1">
           <button type="button" id="tabBtnMeds" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-xs transition cursor-pointer">
             Leki
@@ -38,12 +38,60 @@
             Elektrolity
           </button>
         </div>
-        <button type="button" id="langToggleBtn" class="px-3 py-1.5 text-xs font-semibold rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition cursor-pointer">
-          EN
+        <button type="button" id="exportDataBtn" class="px-3 py-1.5 text-xs font-semibold rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition cursor-pointer" title="Eksportuj kopię zapasową (JSON)">
+          Eksport
+        </button>
+        <label class="px-3 py-1.5 text-xs font-semibold rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition cursor-pointer" title="Importuj dane z pliku JSON">
+          Import
+          <input type="file" id="importDataInput" accept="application/json" class="hidden" />
+        </label>
+        <button type="button" id="logoutBtn" class="hidden px-3 py-1.5 text-xs font-semibold rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition cursor-pointer">
+          Wyloguj
         </button>
       </div>
     </div>
   </header>
+
+  <!-- Auth Overlay -->
+  <div id="authScreen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-md p-6 space-y-5">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 11c0 1.657-1.343 3-3 3S6 12.657 6 11s1.343-3 3-3 3 3zm0 0c0 1.657 1.343 3 3 3s3-1.343 3-3-1.343-3-3-3-3 1.343-3 3zm-6 8a6 6 0 0112 0" />
+          </svg>
+        </div>
+        <div>
+          <h2 id="authTitle" class="text-lg font-bold text-slate-900">Zaloguj się</h2>
+          <p class="text-xs text-slate-500">Twoje dane są zapisywane bezpiecznie w przeglądarce.</p>
+        </div>
+      </div>
+
+      <form id="authForm" class="space-y-4">
+        <div>
+          <label for="authEmail" class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
+          <input type="email" id="authEmail" required placeholder="np. jan@example.com" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+        </div>
+        <div>
+          <label for="authPassword" class="block text-xs font-semibold text-slate-700 mb-1">Hasło</label>
+          <input type="password" id="authPassword" required minlength="4" placeholder="Min. 4 znaki" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+        </div>
+        <p id="authError" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
+        <button type="submit" id="authSubmitBtn" class="w-full px-4 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-xs transition cursor-pointer">
+          Zaloguj się
+        </button>
+      </form>
+
+      <div class="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100">
+        <button type="button" id="toggleAuthModeBtn" class="font-semibold text-indigo-600 hover:text-indigo-700 cursor-pointer">
+          Nie masz konta? Zarejestruj się
+        </button>
+        <button type="button" id="authUserHintBtn" class="hover:text-slate-700 cursor-pointer">
+          Tryb lokalny
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- Main Content -->
   <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
@@ -297,15 +345,140 @@
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-lg"></div>
 
   <script>
-    const STORAGE_KEY_MEDS = 'medical_tracker_meds_v1';
-    const STORAGE_KEY_ELEC = 'medical_tracker_elec_v1';
+    const STORAGE_KEY_USERS = 'medical_tracker_users_v1';
+    const STORAGE_KEY_SESSION = 'medical_tracker_session_v1';
+    const getMedsKey = (email) => `medical_tracker_meds_v1_${email}`;
+    const getElecKey = (email) => `medical_tracker_elec_v1_${email}`;
+
+    let isRegisterMode = false;
+    let currentUserEmail = localStorage.getItem(STORAGE_KEY_SESSION) || '';
 
     let state = {
       lang: 'pl',
       editingMedId: null,
-      medications: JSON.parse(localStorage.getItem(STORAGE_KEY_MEDS) || '[]'),
-      electrolytes: JSON.parse(localStorage.getItem(STORAGE_KEY_ELEC) || '[]'),
+      medications: [],
+      electrolytes: [],
     };
+
+    const loadUserData = (email) => {
+      state.medications = JSON.parse(localStorage.getItem(getMedsKey(email)) || '[]');
+      state.electrolytes = JSON.parse(localStorage.getItem(getElecKey(email)) || '[]');
+      renderMedications();
+      renderElectrolytes();
+    };
+
+    const saveMeds = () => {
+      if (!currentUserEmail) return;
+      localStorage.setItem(getMedsKey(currentUserEmail), JSON.stringify(state.medications));
+    };
+    const saveElec = () => {
+      if (!currentUserEmail) return;
+      localStorage.setItem(getElecKey(currentUserEmail), JSON.stringify(state.electrolytes));
+    };
+
+    const updateAuthUI = () => {
+      const authScreen = document.getElementById('authScreen');
+      const logoutBtn = document.getElementById('logoutBtn');
+      if (currentUserEmail) {
+        authScreen.classList.add('hidden');
+        logoutBtn.classList.remove('hidden');
+        loadUserData(currentUserEmail);
+      } else {
+        authScreen.classList.remove('hidden');
+        logoutBtn.classList.add('hidden');
+      }
+    };
+
+    document.getElementById('toggleAuthModeBtn').addEventListener('click', () => {
+      isRegisterMode = !isRegisterMode;
+      document.getElementById('authTitle').textContent = isRegisterMode ? 'Utwórz konto' : 'Zaloguj się';
+      document.getElementById('authSubmitBtn').textContent = isRegisterMode ? 'Zarejestruj się' : 'Zaloguj się';
+      document.getElementById('toggleAuthModeBtn').textContent = isRegisterMode
+        ? 'Masz już konto? Zaloguj się'
+        : 'Nie masz konta? Zarejestruj się';
+      document.getElementById('authError').classList.add('hidden');
+    });
+
+    document.getElementById('authForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const email = document.getElementById('authEmail').value.trim().toLowerCase();
+      const password = document.getElementById('authPassword').value;
+      const errEl = document.getElementById('authError');
+      errEl.classList.add('hidden');
+
+      const users = JSON.parse(localStorage.getItem(STORAGE_KEY_USERS) || '{}');
+      if (isRegisterMode) {
+        if (users[email]) {
+          errEl.textContent = 'Konto z tym adresem email już istnieje.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        users[email] = password;
+        localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(users));
+        currentUserEmail = email;
+        localStorage.setItem(STORAGE_KEY_SESSION, email);
+        showToast('Konto utworzone!');
+        updateAuthUI();
+      } else {
+        if (!users[email] || users[email] !== password) {
+          errEl.textContent = 'Nieprawidłowy email lub hasło.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        currentUserEmail = email;
+        localStorage.setItem(STORAGE_KEY_SESSION, email);
+        showToast('Zalogowano!');
+        updateAuthUI();
+      }
+    });
+
+    document.getElementById('authUserHintBtn').addEventListener('click', () => {
+      currentUserEmail = 'local@user';
+      localStorage.setItem(STORAGE_KEY_SESSION, currentUserEmail);
+      updateAuthUI();
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      currentUserEmail = '';
+      localStorage.removeItem(STORAGE_KEY_SESSION);
+      document.getElementById('authForm').reset();
+      updateAuthUI();
+    });
+
+    // Export / Import JSON backup
+    document.getElementById('exportDataBtn').addEventListener('click', () => {
+      const payload = JSON.stringify({ medications: state.medications, electrolytes: state.electrolytes }, null, 2);
+      const blob = new Blob([payload], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `medical-tracker-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Wyeksportowano kopię zapasową');
+    });
+
+    document.getElementById('importDataInput').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || '{}'));
+          if (Array.isArray(parsed.medications)) state.medications = parsed.medications;
+          if (Array.isArray(parsed.electrolytes)) state.electrolytes = parsed.electrolytes;
+          saveMeds();
+          saveElec();
+          renderMedications();
+          renderElectrolytes();
+          showToast('Zaimportowano dane!');
+        } catch {
+          showToast('Błąd podczas importu pliku JSON');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
 
     const escapeHtml = (str) =>
       String(str || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -316,9 +489,6 @@
       el.classList.remove('hidden');
       setTimeout(() => el.classList.add('hidden'), 2400);
     };
-
-    const saveMeds = () => localStorage.setItem(STORAGE_KEY_MEDS, JSON.stringify(state.medications));
-    const saveElec = () => localStorage.setItem(STORAGE_KEY_ELEC, JSON.stringify(state.electrolytes));
 
     const calcMedStats = (m) => {
       const totalTabs = (Number(m.packs) || 0) * (Number(m.tabsPerPack) || 0) + (Number(m.looseTabs) || 0);
@@ -575,8 +745,7 @@
     });
 
     // Init
-    renderMedications();
-    renderElectrolytes();
+    updateAuthUI();
   </script>
 </body>
 </html>
